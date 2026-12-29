@@ -414,15 +414,20 @@ function distributeLogosHorizontally() {
   });
 }
 
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function renderLogoListUI() {
   const box = $('logoList');
   box.innerHTML = '';
   logos.forEach((lg, idx) => {
     const card = document.createElement('div');
+    const safeScale = Math.max(8, Math.min(65, Number(lg.scale) || 22));
     card.className = 'logo-item' + (sel === lg.id ? ' active' : '');
     card.innerHTML = `
       <div class="logo-head">
-        <strong>Logo #${idx + 1} ${lg.fileName ? `(${lg.fileName.slice(0, 14)})` : ''}</strong>
+        <strong>Logo #${idx + 1} ${lg.fileName ? `(${escHtml(lg.fileName.slice(0, 14))})` : ''}</strong>
         <div class="mini-btns">
           <button type="button" class="mini-btn sel-btn">Seleccionar</button>
           <button type="button" class="mini-btn del">✕</button>
@@ -432,19 +437,19 @@ function renderLogoListUI() {
         <div>
           <label style="margin-top:2px">Diseño / Fuente</label>
           <select class="lg-type">
-            ${LOGO_TYPES.map(t => `<option value="${t.val}" ${lg.type === t.val ? 'selected' : ''}>${t.label}</option>`).join('')}
+            ${LOGO_TYPES.map(t => `<option value="${escHtml(t.val)}" ${lg.type === t.val ? 'selected' : ''}>${escHtml(t.label)}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label style="margin-top:2px">Tamaño: <span class="lg-sval">${lg.scale}</span>%</label>
-          <input type="range" class="lg-scale" min="8" max="65" value="${lg.scale}">
+          <label style="margin-top:2px">Tamaño: <span class="lg-sval">${safeScale}</span>%</label>
+          <input type="range" class="lg-scale" min="8" max="65" value="${safeScale}">
         </div>
       </div>
       <div class="lg-file-wrap ${lg.type === 'custom' ? '' : 'hide'}" style="margin-top:6px">
         <input type="file" class="lg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
       </div>
       <div style="margin-top:5px">
-        <input type="text" class="lg-label" value="${lg.label.replace(/"/g, '&quot;')}" placeholder="Texto bajo este logo (ej: mercado|pago, Santander)">
+        <input type="text" class="lg-label" value="${escHtml(lg.label)}" placeholder="Texto bajo este logo (ej: mercado|pago, Santander)">
       </div>
     `;
 
