@@ -130,7 +130,7 @@ td{padding:6px 4px;border-top:1px solid #eee;vertical-align:top;overflow-wrap:an
 <script src="generador.js"></script>
 <script>
 const OWNER='tocamaderanfc', BRANCH='main', PAGES='https://tocamaderanfc.github.io';
-const API=localStorage['cobros.api']||'https://api.github.com';
+const API='https://api.github.com';
 const LOCKED=['003'];
 const RANGES=[{a:1,b:99,t:'Reseñas',c:'res'},{a:101,b:199,t:'Pagos Colonia',c:'col',repo:'colonia'},{a:201,b:299,t:'Pagos Bs As',c:'bsas',repo:'buenos-aires'}];
 const $=id=>document.getElementById(id);
@@ -144,7 +144,6 @@ function say(t,cls='ok'){ const e=$('msg'); e.innerHTML=''; const d=document.cre
 // ---------- GitHub contents API ----------
 const b64e=t=>{ const b=new TextEncoder().encode(t); let s=''; for(let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(s); };
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
-// Mensajes tomados de la versión de Grok (src/lib/github.ts).
 function ghErr(st,raw){
   if(st===401) return 'El token no sirve o está vencido.';
   if(st===403&&/rate limit/i.test(raw)) return 'GitHub limitó las consultas. Esperá un minuto y reintentá.';
@@ -341,9 +340,10 @@ function renderList(){
   const box=$('mList'); box.innerHTML='';
   state.methods.forEach((m,i)=>{
     const d=document.createElement('div'); d.className='meth';
-    d.innerHTML='<div class="f2"><span>'+(m.logo?'<img src="'+m.logo+'" alt="">':'')+'</span><input data-f="label" value="'+esc(m.label)+'" placeholder="Nombre del medio"></div>'+
+    const logo=safeImg(m.logo), hue=safeHue(m.hue);
+    d.innerHTML='<div class="f2"><span>'+(logo?'<img src="'+esc(logo)+'" alt="">':'')+'</span><input data-f="label" value="'+esc(m.label)+'" placeholder="Nombre del medio"></div>'+
       m.fields.map((f,j)=>'<div class="f2"><input data-fk="'+j+'" value="'+esc(f.kind)+'" placeholder="Tipo"><input data-fv="'+j+'" value="'+esc(f.value)+'" placeholder="Número / alias / clave" style="font-family:monospace">'+(m.fields.length>1?'<button class="sm" data-fd="'+j+'">×</button>':'')+'</div>').join('')+
-      '<button class="sm" data-add>+ Otro dato</button><div class="f2"><input data-f="hue" type="range" min="0" max="360" value="'+m.hue+'"><span style="width:22px;height:22px;border-radius:50%;flex:none;background:hsl('+m.hue+',86%,50%)"></span></div>'+
+      '<button class="sm" data-add>+ Otro dato</button><div class="f2"><input data-f="hue" type="range" min="0" max="360" value="'+hue+'"><span style="width:22px;height:22px;border-radius:50%;flex:none;background:hsl('+hue+',86%,50%)"></span></div>'+
       '<div><label class="sm" style="display:inline-block;margin:3px 2px">Cambiar logo<input type="file" accept="image/*" data-f="logo" hidden></label><button class="sm" data-a="up"'+(i?'':' disabled')+'>↑</button><button class="sm" data-a="down"'+(i<state.methods.length-1?'':' disabled')+'>↓</button><button class="sm" data-a="del" style="color:#d70015">Eliminar</button></div>';
     d.querySelectorAll('[data-f]').forEach(el=>{ const f=el.dataset.f;
       if(f==='logo') el.onchange=e=>{ const file=e.target.files[0]; if(file) loadLogo(file,300,url=>{ m.logo=url; renderList(); preview(); }); };
@@ -359,7 +359,7 @@ function renderList(){
     box.appendChild(d);
   });
 }
-function renderBiz(){ $('bizPrev').src=state.bizLogo||''; $('bizPrev').hidden=!state.bizLogo; $('bizDel').hidden=!state.bizLogo; }
+function renderBiz(){ const s=safeImg(state.bizLogo); $('bizPrev').src=s; $('bizPrev').hidden=!s; $('bizDel').hidden=!s; }
 function preview(){ clearTimeout(preview.t); preview.t=setTimeout(()=>{ $('frame').srcdoc=buildClient(); fit(); },150); }
 function fit(){ const w=$('pvwrap').clientWidth, k=Math.min(1,w/390); $('frame').style.transform='scale('+k+')'; $('frame').style.left=Math.max(0,(w-390*k)/2)+'px'; $('pvwrap').style.height=Math.round(844*k*0.75)+'px'; }
 function pageUrl(){ return PAGES+'/'+$('pRepo').value+'/'+slug($('pFile').value)+'.html'; }
@@ -378,7 +378,7 @@ $('pLoad').onchange=async()=>{
   }catch(e){ say(e.message,'err'); $('pLoad').value=''; }
   if(!n){ $('inName').value=''; renderBiz(); renderList(); preview(); showUrl(); }
 };
-function fillFrom(D){ state={name:D.name,bizLogo:D.bizLogo,methods:D.methods.map(m=>({...m}))}; uid=Math.max(0,...state.methods.map(m=>m.id))+1; $('inName').value=state.name; renderBiz(); renderList(); preview(); showUrl(); }
+function fillFrom(D){ state={name:String(D.name||''),bizLogo:safeImg(D.bizLogo),methods:(Array.isArray(D.methods)?D.methods:[]).map(m=>({...m,hue:safeHue(m.hue),logo:safeImg(m.logo)}))}; uid=Math.max(0,...state.methods.map(m=>+m.id||0))+1; $('inName').value=state.name; renderBiz(); renderList(); preview(); showUrl(); }
 $('pImport').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; e.target.value='';
   try{ fillFrom(parsePage(await f.text())); $('pLoad').value=''; say('Cargado desde '+f.name+'. Poné el nombre del cliente.'); }catch(err){ say(err.message,'err'); } };
 $('pRepo').onchange=()=>{ listPages(); renderNumSel(); showUrl(); };
