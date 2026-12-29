@@ -29,10 +29,12 @@ function loadLogo(file,max,cb){
   };
   r.readAsDataURL(file);
 }
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function safeImg(u){ return typeof u==='string'&&/^data:image\/(?:png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/i.test(u)?u:''; }
+function safeHue(h){ const n=parseInt(h,10); return Number.isFinite(n)?Math.max(0,Math.min(360,n)):220; }
 // ---------- Página del cliente ----------
 function buildClient(){
-  const data = JSON.stringify({name:state.name, bizLogo:state.bizLogo, methods:state.methods.map(m=>({id:m.id,label:m.label,fields:m.fields,hue:m.hue,logo:m.logo}))}).replace(/</g,'\\u003c');
+  const data = JSON.stringify({name:state.name, bizLogo:safeImg(state.bizLogo), methods:state.methods.map(m=>({id:m.id,label:m.label,fields:m.fields,hue:safeHue(m.hue),logo:safeImg(m.logo)}))}).replace(/</g,'\\u003c');
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -129,8 +131,11 @@ function show(m,canBack){
 }
 ms.forEach(m=>{
   const b=document.createElement('button'); b.className='tile';
-  b.innerHTML='<div class="lg">'+(m.logo?'<img src="'+m.logo+'" alt="">':'')+'</div><div class="nm"></div><div class="ch">›</div>';
-  b.querySelector('.nm').textContent=m.label;
+  const lg=document.createElement('div'); lg.className='lg';
+  if(m.logo){ const im=document.createElement('img'); im.src=m.logo; im.alt=''; lg.appendChild(im); }
+  const nm=document.createElement('div'); nm.className='nm'; nm.textContent=m.label;
+  const ch=document.createElement('div'); ch.className='ch'; ch.textContent='›';
+  b.append(lg,nm,ch);
   b.onclick=()=>show(m,true); $('tiles').appendChild(b);
 });
 $('back').onclick=()=>{ $('detail').hidden=true; $('list').hidden=false; };
